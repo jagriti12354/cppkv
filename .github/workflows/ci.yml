@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pre-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install lint tools
+        run: sudo apt-get update && sudo apt-get install -y clang-format clang-tidy cmake
+      - run: make lint
+
+  build:
+    needs: pre-checks
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: gcc
+            cc: gcc
+            cxx: g++
+            pkg: g++
+          - compiler: clang
+            cc: clang
+            cxx: clang++
+            pkg: clang
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: sudo apt-get update && sudo apt-get install -y cmake ${{ matrix.pkg }}
+      - name: Build
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: make build BUILD_DIR=build-${{ matrix.compiler }}
+
+  test:
+    needs: pre-checks
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [address, undefined, thread]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: sudo apt-get update && sudo apt-get install -y cmake g++
+      - name: Test under ${{ matrix.sanitizer }} sanitizer
+        run: make test SANITIZER=${{ matrix.sanitizer }} BUILD_DIR=build-${{ matrix.sanitizer }}
+
+  package:
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.tag.outputs.sha }}
+      image_repo: ${{ steps.repo.outputs.lower }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: tag
+        run: echo "sha=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+      - id: repo
+        run: echo "lower=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - name: Build image
+        run: make package IMAGE_NAME=cppkv IMAGE_TAG=${{ steps.tag.outputs.sha }}
+      - name: Save image
+        run: docker save cppkv:${{ steps.tag.outputs.sha }} -o /tmp/cppkv-image.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cppkv-image
+          path: /tmp/cppkv-image.tar
+          retention-days: 1
+
+  publish:
+    needs: package
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cppkv-image
+          path: /tmp
+      - run: docker load -i /tmp/cppkv-image.tar
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tag and push
+        env:
+          IMAGE_TAG: ${{ needs.package.outputs.image_tag }}
+          IMAGE_REPO: ${{ needs.package.outputs.image_repo }}
+        run: |
+          docker tag cppkv:$IMAGE_TAG ghcr.io/$IMAGE_REPO:$IMAGE_TAG
+          docker tag cppkv:$IMAGE_TAG ghcr.io/$IMAGE_REPO:latest
+          docker push ghcr.io/$IMAGE_REPO:$IMAGE_TAG
+          docker push ghcr.io/$IMAGE_REPO:latest
