@@ -25,7 +25,7 @@ std::optional<int64_t> parse_int(std::string_view s) {
 // Matches redis's PROTO_INLINE_MAX_SIZE guard: an inline "line" with no
 // newline in sight after this many bytes is treated as malformed rather
 // than buffered forever.
-constexpr size_t kMaxInlineLength = 64 * 1024;
+constexpr size_t kMaxInlineLength = size_t{64} * 1024;
 
 std::vector<std::string> split_whitespace(std::string_view line) {
   std::vector<std::string> tokens;
