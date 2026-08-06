@@ -1,7 +1,7 @@
+#include <gtest/gtest.h>
+
 #include "protocol/resp_parser.h"
 #include "protocol/resp_writer.h"
-
-#include <gtest/gtest.h>
 
 using cppkv::resp::ParseStatus;
 using cppkv::resp::RespParser;
@@ -126,17 +126,16 @@ TEST(RespWriter, EncodesReplyTypes) {
   EXPECT_EQ(cppkv::resp::bulk_string("hi"), "$2\r\nhi\r\n");
   EXPECT_EQ(cppkv::resp::nil_bulk(), "$-1\r\n");
   EXPECT_EQ(cppkv::resp::nil_array(), "*-1\r\n");
-  EXPECT_EQ(cppkv::resp::array({cppkv::resp::bulk_string("a"),
-                                 cppkv::resp::bulk_string("bb")}),
+  EXPECT_EQ(cppkv::resp::array({cppkv::resp::bulk_string("a"), cppkv::resp::bulk_string("bb")}),
             "*2\r\n$1\r\na\r\n$2\r\nbb\r\n");
 }
 
 TEST(RespRoundTrip, WriterOutputParsesBackAsCommand) {
   // A client-style command encoded with the same array-of-bulk-strings shape
   // the writer uses for arrays should parse back to the same args.
-  std::string wire = cppkv::resp::array({cppkv::resp::bulk_string("SET"),
-                                          cppkv::resp::bulk_string("k"),
-                                          cppkv::resp::bulk_string("v")});
+  std::string wire =
+      cppkv::resp::array({cppkv::resp::bulk_string("SET"), cppkv::resp::bulk_string("k"),
+                          cppkv::resp::bulk_string("v")});
   RespParser parser;
   parser.feed(wire);
   auto result = parser.next_command();

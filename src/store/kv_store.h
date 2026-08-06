@@ -17,7 +17,8 @@ struct ZSetMember {
   std::string member;
 
   bool operator<(const ZSetMember& other) const {
-    if (score != other.score) return score < other.score;
+    if (score != other.score)
+      return score < other.score;
     return member < other.member;
   }
 };
@@ -32,7 +33,7 @@ struct ZSetMember {
 // string and a zset. This keeps the type system out of scope while still
 // exercising every data structure.
 class KVStore {
- public:
+public:
   KVStore();
 
   // Parses `args[0]` as the command name (case-insensitive) and dispatches.
@@ -43,9 +44,11 @@ class KVStore {
   // periodically by the event loop's timer; also happens lazily on access.
   size_t sweep_expired();
 
-  size_t key_count() const { return data_.size(); }
+  size_t key_count() const {
+    return data_.size();
+  }
 
- private:
+private:
   std::string cmd_ping(const std::vector<std::string>& args);
   std::string cmd_set(const std::vector<std::string>& args);
   std::string cmd_get(const std::vector<std::string>& args);

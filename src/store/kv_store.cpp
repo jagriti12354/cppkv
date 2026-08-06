@@ -14,15 +14,15 @@ namespace cppkv {
 namespace {
 
 std::string to_upper(std::string s) {
-  std::transform(s.begin(), s.end(), s.begin(),
-                  [](unsigned char c) { return std::toupper(c); });
+  std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return std::toupper(c); });
   return s;
 }
 
 std::optional<int64_t> parse_int(const std::string& s) {
   int64_t value = 0;
   auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), value);
-  if (ec != std::errc() || ptr != s.data() + s.size()) return std::nullopt;
+  if (ec != std::errc() || ptr != s.data() + s.size())
+    return std::nullopt;
   return value;
 }
 
@@ -30,7 +30,8 @@ std::optional<double> parse_double(const std::string& s) {
   try {
     size_t pos = 0;
     double v = std::stod(s, &pos);
-    if (pos != s.size()) return std::nullopt;
+    if (pos != s.size())
+      return std::nullopt;
     return v;
   } catch (...) {
     return std::nullopt;
@@ -57,7 +58,8 @@ KVStore::KVStore() : presence_filter_(kExpectedKeys, kFalsePositiveRate) {}
 
 bool KVStore::is_expired(const std::string& key) const {
   auto it = expirations_.find(key);
-  if (it == expirations_.end()) return false;
+  if (it == expirations_.end())
+    return false;
   return std::chrono::steady_clock::now() >= it->second;
 }
 
@@ -70,7 +72,9 @@ void KVStore::expire_now(const std::string& key) {
   // map lookup, which correctly reports absence.
 }
 
-void KVStore::drop_expiry(const std::string& key) { expirations_.erase(key); }
+void KVStore::drop_expiry(const std::string& key) {
+  expirations_.erase(key);
+}
 
 size_t KVStore::sweep_expired() {
   size_t removed = 0;
@@ -93,16 +97,26 @@ std::string KVStore::execute(const std::vector<std::string>& args) {
   }
   std::string cmd = to_upper(args[0]);
 
-  if (cmd == "PING") return cmd_ping(args);
-  if (cmd == "SET") return cmd_set(args);
-  if (cmd == "GET") return cmd_get(args);
-  if (cmd == "DEL") return cmd_del(args);
-  if (cmd == "EXISTS") return cmd_exists(args);
-  if (cmd == "EXPIRE") return cmd_expire(args);
-  if (cmd == "TTL") return cmd_ttl(args);
-  if (cmd == "ZADD") return cmd_zadd(args);
-  if (cmd == "ZRANGE") return cmd_zrange(args);
-  if (cmd == "ZSCORE") return cmd_zscore(args);
+  if (cmd == "PING")
+    return cmd_ping(args);
+  if (cmd == "SET")
+    return cmd_set(args);
+  if (cmd == "GET")
+    return cmd_get(args);
+  if (cmd == "DEL")
+    return cmd_del(args);
+  if (cmd == "EXISTS")
+    return cmd_exists(args);
+  if (cmd == "EXPIRE")
+    return cmd_expire(args);
+  if (cmd == "TTL")
+    return cmd_ttl(args);
+  if (cmd == "ZADD")
+    return cmd_zadd(args);
+  if (cmd == "ZRANGE")
+    return cmd_zrange(args);
+  if (cmd == "ZSCORE")
+    return cmd_zscore(args);
 
   return resp::error("ERR unknown command '" + args[0] + "'");
 }
@@ -111,7 +125,8 @@ std::string KVStore::cmd_ping(const std::vector<std::string>& args) {
   if (args.size() > 2) {
     return resp::error("ERR wrong number of arguments for 'ping' command");
   }
-  if (args.size() == 2) return resp::bulk_string(args[1]);
+  if (args.size() == 2)
+    return resp::bulk_string(args[1]);
   return resp::simple_string("PONG");
 }
 
@@ -134,8 +149,7 @@ std::string KVStore::cmd_set(const std::vector<std::string>& args) {
     if (!seconds || *seconds <= 0) {
       return resp::error("ERR invalid expire time in 'set' command");
     }
-    expirations_[key] =
-        std::chrono::steady_clock::now() + std::chrono::seconds(*seconds);
+    expirations_[key] = std::chrono::steady_clock::now() + std::chrono::seconds(*seconds);
   }
   return resp::simple_string("OK");
 }
@@ -154,7 +168,8 @@ std::string KVStore::cmd_get(const std::vector<std::string>& args) {
     return resp::nil_bulk();
   }
   auto it = data_.find(key);
-  if (it == data_.end()) return resp::nil_bulk();
+  if (it == data_.end())
+    return resp::nil_bulk();
   return resp::bulk_string(it->second);
 }
 
@@ -184,12 +199,14 @@ std::string KVStore::cmd_exists(const std::vector<std::string>& args) {
   int64_t count = 0;
   for (size_t i = 1; i < args.size(); ++i) {
     const std::string& key = args[i];
-    if (!presence_filter_.possibly_contains(key)) continue;
+    if (!presence_filter_.possibly_contains(key))
+      continue;
     if (is_expired(key)) {
       expire_now(key);
       continue;
     }
-    if (data_.count(key) > 0) ++count;
+    if (data_.count(key) > 0)
+      ++count;
   }
   return resp::integer(count);
 }
@@ -210,8 +227,7 @@ std::string KVStore::cmd_expire(const std::vector<std::string>& args) {
   if (data_.find(key) == data_.end()) {
     return resp::integer(0);
   }
-  expirations_[key] =
-      std::chrono::steady_clock::now() + std::chrono::seconds(*seconds);
+  expirations_[key] = std::chrono::steady_clock::now() + std::chrono::seconds(*seconds);
   return resp::integer(1);
 }
 
@@ -292,8 +308,10 @@ std::string KVStore::cmd_zrange(const std::vector<std::string>& args) {
 
   int64_t start = *start_opt;
   int64_t stop = *stop_opt;
-  if (start < 0) start = std::max<int64_t>(0, n + start);
-  if (stop < 0) stop = n + stop;
+  if (start < 0)
+    start = std::max<int64_t>(0, n + start);
+  if (stop < 0)
+    stop = n + stop;
   stop = std::min<int64_t>(stop, n - 1);
   if (start > stop || n == 0) {
     return resp::array({});
@@ -317,9 +335,11 @@ std::string KVStore::cmd_zscore(const std::vector<std::string>& args) {
   const std::string& member = args[2];
 
   auto it = zsets_.find(key);
-  if (it == zsets_.end()) return resp::nil_bulk();
+  if (it == zsets_.end())
+    return resp::nil_bulk();
   auto score_it = it->second.scores.find(member);
-  if (score_it == it->second.scores.end()) return resp::nil_bulk();
+  if (score_it == it->second.scores.end())
+    return resp::nil_bulk();
   return resp::bulk_string(format_score(score_it->second));
 }
 

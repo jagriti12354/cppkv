@@ -35,7 +35,9 @@ std::string bulk_string(std::string_view s) {
   return out;
 }
 
-std::string nil_bulk() { return "$-1\r\n"; }
+std::string nil_bulk() {
+  return "$-1\r\n";
+}
 
 std::string array(const std::vector<std::string>& encoded_elements) {
   std::string out;
@@ -48,6 +50,8 @@ std::string array(const std::vector<std::string>& encoded_elements) {
   return out;
 }
 
-std::string nil_array() { return "*-1\r\n"; }
+std::string nil_array() {
+  return "*-1\r\n";
+}
 
 }  // namespace cppkv::resp

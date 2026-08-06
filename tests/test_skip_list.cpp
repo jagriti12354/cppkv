@@ -1,9 +1,9 @@
-#include "store/skip_list.h"
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <string>
 
-#include <gtest/gtest.h>
+#include "store/skip_list.h"
 
 using cppkv::SkipList;
 
@@ -82,8 +82,7 @@ TEST(SkipList, ManyInsertsMaintainOrderAndCount) {
 
   std::vector<int> unique_sorted = keys;
   std::sort(unique_sorted.begin(), unique_sorted.end());
-  unique_sorted.erase(std::unique(unique_sorted.begin(), unique_sorted.end()),
-                       unique_sorted.end());
+  unique_sorted.erase(std::unique(unique_sorted.begin(), unique_sorted.end()), unique_sorted.end());
 
   EXPECT_EQ(list.size(), unique_sorted.size());
   auto all = list.range();

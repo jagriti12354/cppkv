@@ -1,16 +1,17 @@
 #include "server/event_loop.h"
 
 #include <arpa/inet.h>
-#include <cerrno>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <sys/epoll.h>
 #include <sys/socket.h>
 #include <unistd.h>
+
+#include <cerrno>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 namespace cppkv {
 
@@ -34,7 +35,8 @@ void set_nonblocking(int fd) {
 
 int make_listen_socket(int port) {
   int fd = socket(AF_INET, SOCK_STREAM, 0);
-  if (fd < 0) die("socket");
+  if (fd < 0)
+    die("socket");
 
   int opt = 1;
   if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0) {
@@ -62,7 +64,8 @@ EventLoop::EventLoop(int port, KVStore& store) : store_(store) {
   listen_fd_ = make_listen_socket(port);
 
   epoll_fd_ = epoll_create1(0);
-  if (epoll_fd_ < 0) die("epoll_create1");
+  if (epoll_fd_ < 0)
+    die("epoll_create1");
 
   epoll_event ev{};
   ev.events = EPOLLIN;
@@ -86,11 +89,12 @@ void EventLoop::accept_new_connections() {
   for (;;) {
     sockaddr_in client_addr{};
     socklen_t addr_len = sizeof(client_addr);
-    int client_fd = accept(listen_fd_, reinterpret_cast<sockaddr*>(&client_addr),
-                            &addr_len);
+    int client_fd = accept(listen_fd_, reinterpret_cast<sockaddr*>(&client_addr), &addr_len);
     if (client_fd < 0) {
-      if (errno == EAGAIN || errno == EWOULDBLOCK) break;
-      if (errno == EINTR) continue;
+      if (errno == EAGAIN || errno == EWOULDBLOCK)
+        break;
+      if (errno == EINTR)
+        continue;
       break;  // transient accept error; try again on the next epoll_wait
     }
     set_nonblocking(client_fd);
@@ -123,7 +127,8 @@ void EventLoop::close_connection(int fd) {
 
 void EventLoop::handle_client_event(int fd, uint32_t events) {
   auto it = connections_.find(fd);
-  if (it == connections_.end()) return;
+  if (it == connections_.end())
+    return;
   Connection& conn = it->second;
 
   if (events & (EPOLLHUP | EPOLLERR)) {
@@ -153,10 +158,10 @@ void EventLoop::run() {
   std::vector<epoll_event> events(kMaxEvents);
 
   for (;;) {
-    int n = epoll_wait(epoll_fd_, events.data(), kMaxEvents,
-                        kExpirySweepIntervalMs);
+    int n = epoll_wait(epoll_fd_, events.data(), kMaxEvents, kExpirySweepIntervalMs);
     if (n < 0) {
-      if (errno == EINTR) continue;
+      if (errno == EINTR)
+        continue;
       die("epoll_wait");
     }
     if (n == 0) {

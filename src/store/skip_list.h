@@ -14,7 +14,7 @@ namespace cppkv {
 // family in KVStore.
 template <typename Key, typename Value, typename Compare = std::less<Key>>
 class SkipList {
- public:
+public:
   struct Entry {
     Key key;
     Value value;
@@ -40,8 +40,12 @@ class SkipList {
   SkipList(const SkipList&) = delete;
   SkipList& operator=(const SkipList&) = delete;
 
-  size_t size() const { return size_; }
-  bool empty() const { return size_ == 0; }
+  size_t size() const {
+    return size_;
+  }
+  bool empty() const {
+    return size_ == 0;
+  }
 
   // Inserts or updates the value for `key`. Returns true if a new key was
   // inserted, false if an existing key's value was updated.
@@ -92,7 +96,9 @@ class SkipList {
     return std::nullopt;
   }
 
-  bool contains(const Key& key) const { return find(key).has_value(); }
+  bool contains(const Key& key) const {
+    return find(key).has_value();
+  }
 
   bool erase(const Key& key) {
     std::vector<Node*> update(max_level_, head_);
@@ -108,7 +114,8 @@ class SkipList {
       return false;
     }
     for (int i = 0; i < level_; ++i) {
-      if (update[i]->forward[i] != cur) break;
+      if (update[i]->forward[i] != cur)
+        break;
       update[i]->forward[i] = cur->forward[i];
     }
     delete cur;
@@ -121,8 +128,7 @@ class SkipList {
 
   // Returns entries in [from, to] (inclusive, ordered by Compare), or the
   // whole list in order if from/to are not provided.
-  std::vector<Entry> range(const Key* from = nullptr,
-                            const Key* to = nullptr) const {
+  std::vector<Entry> range(const Key* from = nullptr, const Key* to = nullptr) const {
     std::vector<Entry> result;
     Node* cur = head_;
     if (from != nullptr) {
@@ -142,7 +148,7 @@ class SkipList {
     return result;
   }
 
- private:
+private:
   struct Node {
     Key key;
     Value value;

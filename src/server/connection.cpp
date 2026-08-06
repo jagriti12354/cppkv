@@ -1,7 +1,8 @@
 #include "server/connection.h"
 
-#include <cerrno>
 #include <unistd.h>
+
+#include <cerrno>
 
 #include "protocol/resp_writer.h"
 
@@ -43,8 +44,8 @@ bool Connection::on_readable(KVStore& store) {
 
 bool Connection::on_writable() {
   while (write_offset_ < write_buffer_.size()) {
-    ssize_t n = write(fd_, write_buffer_.data() + write_offset_,
-                       write_buffer_.size() - write_offset_);
+    ssize_t n =
+        write(fd_, write_buffer_.data() + write_offset_, write_buffer_.size() - write_offset_);
     if (n > 0) {
       write_offset_ += static_cast<size_t>(n);
       continue;

@@ -29,7 +29,7 @@ struct ParseResult {
 // call feed() as data arrives, then call next_command() in a loop until it
 // returns kNeedMoreData.
 class RespParser {
- public:
+public:
   void feed(std::string_view data);
 
   // Attempts to parse and consume one full command from the internal
@@ -38,9 +38,11 @@ class RespParser {
   // can complete the command.
   ParseResult next_command();
 
-  size_t buffered_bytes() const { return buffer_.size(); }
+  size_t buffered_bytes() const {
+    return buffer_.size();
+  }
 
- private:
+private:
   ParseResult parse_multibulk();
   ParseResult parse_inline();
 

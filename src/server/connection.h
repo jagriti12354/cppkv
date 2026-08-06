@@ -11,10 +11,12 @@ namespace cppkv {
 // bytes and a pending-write buffer for outbound bytes (a non-blocking
 // socket write can be partial, so replies may need multiple send() calls).
 class Connection {
- public:
+public:
   explicit Connection(int fd) : fd_(fd) {}
 
-  int fd() const { return fd_; }
+  int fd() const {
+    return fd_;
+  }
 
   // Reads whatever is available on the socket, parses complete commands,
   // dispatches each to `store`, and queues the RESP-encoded replies for
@@ -29,9 +31,11 @@ class Connection {
   // Returns false on a non-recoverable write error.
   bool on_writable();
 
-  bool has_pending_write() const { return write_offset_ < write_buffer_.size(); }
+  bool has_pending_write() const {
+    return write_offset_ < write_buffer_.size();
+  }
 
- private:
+private:
   int fd_;
   resp::RespParser parser_;
   std::string write_buffer_;

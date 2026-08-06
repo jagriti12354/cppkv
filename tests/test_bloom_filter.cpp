@@ -1,8 +1,8 @@
-#include "store/bloom_filter.h"
+#include <gtest/gtest.h>
 
 #include <string>
 
-#include <gtest/gtest.h>
+#include "store/bloom_filter.h"
 
 using cppkv::BloomFilter;
 

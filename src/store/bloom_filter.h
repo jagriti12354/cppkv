@@ -16,7 +16,7 @@ namespace cppkv {
 // functions from a single std::hash call.
 template <typename T, typename Hash = std::hash<T>>
 class BloomFilter {
- public:
+public:
   BloomFilter(size_t expected_items, double false_positive_rate)
       : num_bits_(optimal_bits(expected_items, false_positive_rate)),
         num_hashes_(optimal_hash_count(num_bits_, expected_items)),
@@ -41,18 +41,24 @@ class BloomFilter {
     return true;
   }
 
-  size_t bit_count() const { return num_bits_; }
-  size_t hash_count() const { return num_hashes_; }
+  size_t bit_count() const {
+    return num_bits_;
+  }
+  size_t hash_count() const {
+    return num_hashes_;
+  }
 
- private:
+private:
   static size_t optimal_bits(size_t n, double p) {
-    if (n == 0) n = 1;
+    if (n == 0)
+      n = 1;
     double m = -(static_cast<double>(n) * std::log(p)) / (std::log(2.0) * std::log(2.0));
     return std::max<size_t>(1, static_cast<size_t>(std::ceil(m)));
   }
 
   static size_t optimal_hash_count(size_t m, size_t n) {
-    if (n == 0) n = 1;
+    if (n == 0)
+      n = 1;
     double k = (static_cast<double>(m) / static_cast<double>(n)) * std::log(2.0);
     return std::max<size_t>(1, static_cast<size_t>(std::round(k)));
   }

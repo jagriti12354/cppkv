@@ -11,7 +11,7 @@ namespace cppkv {
 // listening socket and all client connections; drives KVStore, which is
 // only ever touched from this one thread, so it needs no locking.
 class EventLoop {
- public:
+public:
   EventLoop(int port, KVStore& store);
   ~EventLoop();
 
@@ -21,7 +21,7 @@ class EventLoop {
   // Blocks, servicing connections until the process is terminated.
   void run();
 
- private:
+private:
   void accept_new_connections();
   void handle_client_event(int fd, uint32_t events);
   void close_connection(int fd);

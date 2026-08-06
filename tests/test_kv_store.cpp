@@ -1,9 +1,9 @@
-#include "store/kv_store.h"
+#include <gtest/gtest.h>
 
 #include <chrono>
 #include <thread>
 
-#include <gtest/gtest.h>
+#include "store/kv_store.h"
 
 using cppkv::KVStore;
 
@@ -86,16 +86,14 @@ TEST(KVStore, ZRangeOrdersByScore) {
   KVStore store;
   store.execute({"ZADD", "z", "3", "c", "1", "a", "2", "b"});
   auto reply = store.execute({"ZRANGE", "z", "0", "-1"});
-  EXPECT_EQ(reply,
-            "*3\r\n$1\r\na\r\n$1\r\nb\r\n$1\r\nc\r\n");
+  EXPECT_EQ(reply, "*3\r\n$1\r\na\r\n$1\r\nb\r\n$1\r\nc\r\n");
 }
 
 TEST(KVStore, ZRangeWithScores) {
   KVStore store;
   store.execute({"ZADD", "z", "1", "a", "2", "b"});
   auto reply = store.execute({"ZRANGE", "z", "0", "-1", "WITHSCORES"});
-  EXPECT_EQ(reply,
-            "*4\r\n$1\r\na\r\n$1\r\n1\r\n$1\r\nb\r\n$1\r\n2\r\n");
+  EXPECT_EQ(reply, "*4\r\n$1\r\na\r\n$1\r\n1\r\n$1\r\nb\r\n$1\r\n2\r\n");
 }
 
 TEST(KVStore, ZRangeOnMissingKeyIsEmptyArray) {

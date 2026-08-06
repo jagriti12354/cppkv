@@ -34,14 +34,17 @@ std::vector<std::string> split_whitespace(std::string_view line) {
     while (i < line.size() && std::isspace(static_cast<unsigned char>(line[i]))) ++i;
     size_t start = i;
     while (i < line.size() && !std::isspace(static_cast<unsigned char>(line[i]))) ++i;
-    if (i > start) tokens.emplace_back(line.substr(start, i - start));
+    if (i > start)
+      tokens.emplace_back(line.substr(start, i - start));
   }
   return tokens;
 }
 
 }  // namespace
 
-void RespParser::feed(std::string_view data) { buffer_.append(data); }
+void RespParser::feed(std::string_view data) {
+  buffer_.append(data);
+}
 
 ParseResult RespParser::next_command() {
   for (;;) {
@@ -69,7 +72,8 @@ ParseResult RespParser::parse_inline() {
     return {ParseStatus::kNeedMoreData, {}};
   }
   size_t line_len = newline;
-  if (line_len > 0 && buffer_[line_len - 1] == '\r') --line_len;
+  if (line_len > 0 && buffer_[line_len - 1] == '\r')
+    --line_len;
   std::string line = buffer_.substr(0, line_len);
   buffer_.erase(0, newline + 1);
   return {ParseStatus::kOk, split_whitespace(line)};
@@ -93,15 +97,15 @@ ParseResult RespParser::parse_multibulk() {
 
   for (int64_t i = 0; i < argc; ++i) {
     if (pos >= buffer_.size() || buffer_[pos] != '$') {
-      if (pos >= buffer_.size()) return {ParseStatus::kNeedMoreData, {}};
+      if (pos >= buffer_.size())
+        return {ParseStatus::kNeedMoreData, {}};
       return {ParseStatus::kProtocolError, {}};
     }
     size_t len_line_end = find_crlf(buffer_, pos);
     if (len_line_end == std::string::npos) {
       return {ParseStatus::kNeedMoreData, {}};
     }
-    auto len_opt = parse_int(
-        std::string_view(buffer_).substr(pos + 1, len_line_end - pos - 1));
+    auto len_opt = parse_int(std::string_view(buffer_).substr(pos + 1, len_line_end - pos - 1));
     if (!len_opt || *len_opt < 0) {
       return {ParseStatus::kProtocolError, {}};
     }
