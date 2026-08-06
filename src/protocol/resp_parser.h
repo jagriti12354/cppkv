@@ -1,13 +1,14 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace cppkv::resp {
 
-enum class ParseStatus {
+enum class ParseStatus : std::uint8_t {
   kOk,             // a full command was parsed
   kNeedMoreData,   // buffer doesn't yet contain a full command
   kProtocolError,  // malformed input; connection should be closed
