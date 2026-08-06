@@ -1,7 +1,7 @@
 FROM debian:bookworm-slim AS build
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    cmake g++ ca-certificates \
+    cmake g++ make ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
