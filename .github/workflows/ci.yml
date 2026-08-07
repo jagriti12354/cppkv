@@ -7,7 +7,7 @@ on:
 
 jobs:
   pipeline:
-    uses: jagriti12354/ci-templates/.github/workflows/pipeline.yml@main
+    uses: jagriti12354/ci-templates/.github/workflows/pipeline.yml@v1
     permissions:
       contents: read
       packages: write
