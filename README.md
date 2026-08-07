@@ -1,5 +1,7 @@
 # cppkv
 
+[![CI](https://github.com/jagriti12354/cppkv/actions/workflows/ci.yml/badge.svg)](https://github.com/jagriti12354/cppkv/actions/workflows/ci.yml)
+
 A Redis-style in-memory key-value store written from scratch in C++20: a
 single-threaded `epoll` reactor, a real RESP protocol parser (the same wire
 format `redis-cli` and `redis-benchmark` speak), a hand-written skip list
