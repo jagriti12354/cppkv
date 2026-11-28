@@ -1,0 +1,57 @@
+redis-benchmark -n 100000 -c 50 -r 100000 -P 16, 5 trials, 8 CPUs, 6.18.58.1-microsoft-standard-WSL2
+[primary alone]
+SET: 671140.94 requests per second, p50=0.839 msec
+GET: 854700.88 requests per second, p50=0.695 msec
+[primary + 1 replica]
+SET: 806451.62 requests per second, p50=0.687 msec
+GET: 900900.88 requests per second, p50=0.551 msec
+replica check: 614/1000 probe keys on primary, 614 on replica
+[primary alone]
+SET: 729927.06 requests per second, p50=0.839 msec
+GET: 909090.94 requests per second, p50=0.631 msec
+[primary + 1 replica]
+SET: 787401.56 requests per second, p50=0.711 msec
+GET: 826446.31 requests per second, p50=0.703 msec
+replica check: 619/1000 probe keys on primary, 619 on replica
+[primary alone]
+SET: 819672.12 requests per second, p50=0.671 msec
+GET: 952381.00 requests per second, p50=0.607 msec
+[primary + 1 replica]
+SET: 714285.69 requests per second, p50=0.951 msec
+GET: 813008.12 requests per second, p50=0.775 msec
+replica check: 614/1000 probe keys on primary, 614 on replica
+[primary alone]
+SET: 826446.31 requests per second, p50=0.727 msec
+GET: 892857.12 requests per second, p50=0.615 msec
+[primary + 1 replica]
+SET: 649350.62 requests per second, p50=1.047 msec
+GET: 847457.62 requests per second, p50=0.759 msec
+replica check: 613/1000 probe keys on primary, 613 on replica
+[primary alone]
+SET: 787401.56 requests per second, p50=0.807 msec
+GET: 854700.88 requests per second, p50=0.695 msec
+[primary + 1 replica]
+SET: 613496.94 requests per second, p50=0.991 msec
+GET: 751879.69 requests per second, p50=0.759 msec
+replica check: 612/1000 probe keys on primary, 612 on replica
+[proxy -> 3 shards + replicas]
+SET: 502512.56 requests per second, p50=1.047 msec
+GET: 595238.12 requests per second, p50=1.063 msec
+[proxy -> 3 shards + replicas]
+SET: 526315.81 requests per second, p50=1.039 msec
+GET: 595238.12 requests per second, p50=1.087 msec
+[proxy -> 3 shards + replicas]
+SET: 529100.56 requests per second, p50=1.031 msec
+GET: 588235.31 requests per second, p50=1.063 msec
+[proxy -> 3 shards + replicas]
+SET: 487804.88 requests per second, p50=1.039 msec
+GET: 606060.56 requests per second, p50=1.063 msec
+[proxy -> 3 shards + replicas]
+SET: 502512.56 requests per second, p50=1.047 msec
+GET: 606060.56 requests per second, p50=1.055 msec
+
+== median of 5 trials (requests/sec) ==
+config                                  SET        GET
+primary alone                        787402     892857
+primary + 1 replica                  714286     826446
+proxy -> 3 shards + replicas         502513     595238

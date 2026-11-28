@@ -18,19 +18,34 @@ if(CPPKV_SANITIZER)
   add_link_options(-fsanitize=${CPPKV_SANITIZER})
 endif()
 
+# Networking-free core: storage, protocol, and the hash ring. Fully
+# unit-testable without sockets.
 add_library(cppkv_core
   src/store/kv_store.cpp
   src/protocol/resp_parser.cpp
+  src/protocol/resp_reply_parser.cpp
   src/protocol/resp_writer.cpp
+  src/cluster/hash_ring.cpp
 )
 target_include_directories(cppkv_core PUBLIC src)
+
+add_library(cppkv_net
+  src/server/net_util.cpp
+)
+target_link_libraries(cppkv_net PUBLIC cppkv_core)
 
 add_executable(cppkv_server
   src/server/event_loop.cpp
   src/server/connection.cpp
   src/main.cpp
 )
-target_link_libraries(cppkv_server PRIVATE cppkv_core)
+target_link_libraries(cppkv_server PRIVATE cppkv_net)
+
+add_executable(cppkv_proxy
+  src/proxy/proxy.cpp
+  src/proxy_main.cpp
+)
+target_link_libraries(cppkv_proxy PRIVATE cppkv_net)
 
 option(CPPKV_BUILD_TESTS "Build unit tests" ON)
 
@@ -52,6 +67,8 @@ if(CPPKV_BUILD_TESTS)
     tests/test_bloom_filter.cpp
     tests/test_resp_parser.cpp
     tests/test_kv_store.cpp
+    tests/test_hash_ring.cpp
+    tests/test_resp_reply_parser.cpp
   )
   target_link_libraries(cppkv_tests PRIVATE cppkv_core GTest::gtest_main)
   target_include_directories(cppkv_tests PRIVATE src)

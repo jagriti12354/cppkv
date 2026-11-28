@@ -117,6 +117,8 @@ std::string KVStore::execute(const std::vector<std::string>& args) {
     return cmd_zrange(args);
   if (cmd == "ZSCORE")
     return cmd_zscore(args);
+  if (cmd == "FLUSHALL")
+    return cmd_flushall(args);
 
   return resp::error("ERR unknown command '" + args[0] + "'");
 }
@@ -137,18 +139,24 @@ std::string KVStore::cmd_set(const std::vector<std::string>& args) {
   const std::string& key = args[1];
   const std::string& value = args[2];
 
-  data_[key] = value;
-  presence_filter_.add(key);
-  drop_expiry(key);
-
+  // Validate options before touching any state: a failed SET must leave the
+  // store unchanged (errors aren't replicated, so a half-applied SET would
+  // make the primary and its replicas diverge).
+  std::optional<int64_t> seconds;
   if (args.size() == 5) {
     if (to_upper(args[3]) != "EX") {
       return resp::error("ERR syntax error");
     }
-    auto seconds = parse_int(args[4]);
+    seconds = parse_int(args[4]);
     if (!seconds || *seconds <= 0) {
       return resp::error("ERR invalid expire time in 'set' command");
     }
+  }
+
+  data_[key] = value;
+  presence_filter_.add(key);
+  drop_expiry(key);
+  if (seconds) {
     expirations_[key] = std::chrono::steady_clock::now() + std::chrono::seconds(*seconds);
   }
   return resp::simple_string("OK");
@@ -341,6 +349,62 @@ std::string KVStore::cmd_zscore(const std::vector<std::string>& args) {
   if (score_it == it->second.scores.end())
     return resp::nil_bulk();
   return resp::bulk_string(format_score(score_it->second));
+}
+
+std::string KVStore::cmd_flushall(const std::vector<std::string>& args) {
+  if (args.size() != 1) {
+    return resp::error("ERR wrong number of arguments for 'flushall' command");
+  }
+  data_.clear();
+  expirations_.clear();
+  zsets_.clear();
+  // A bloom filter can't delete, so start a fresh one.
+  presence_filter_ = BloomFilter<std::string>(kExpectedKeys, kFalsePositiveRate);
+  return resp::simple_string("OK");
+}
+
+bool KVStore::is_write_command(const std::string& name) {
+  std::string cmd = to_upper(name);
+  return cmd == "SET" || cmd == "DEL" || cmd == "EXPIRE" || cmd == "ZADD" || cmd == "FLUSHALL";
+}
+
+std::vector<std::vector<std::string>> KVStore::snapshot() const {
+  std::vector<std::vector<std::string>> commands;
+  commands.push_back({"FLUSHALL"});
+
+  auto now = std::chrono::steady_clock::now();
+  for (const auto& [key, value] : data_) {
+    auto exp = expirations_.find(key);
+    if (exp == expirations_.end()) {
+      commands.push_back({"SET", key, value});
+      continue;
+    }
+    auto remaining_ms =
+        std::chrono::duration_cast<std::chrono::milliseconds>(exp->second - now).count();
+    if (remaining_ms <= 0) {
+      continue;  // already expired; don't ship it
+    }
+    // EX has 1s granularity; round up so the replica never drops a key
+    // before the primary does.
+    commands.push_back({"SET", key, value, "EX", std::to_string((remaining_ms + 999) / 1000)});
+  }
+
+  for (const auto& [key, zset] : zsets_) {
+    if (zset.scores.empty()) {
+      continue;
+    }
+    std::vector<std::string> zadd{"ZADD", key};
+    for (const auto& [member, score] : zset.scores) {
+      // Shortest round-trip representation: the replica parses back the
+      // exact same double (format_score's ostream path would round).
+      char buf[64];
+      auto [end, ec] = std::to_chars(buf, buf + sizeof(buf), score);
+      zadd.emplace_back(buf, ec == std::errc() ? end : buf);
+      zadd.push_back(member);
+    }
+    commands.push_back(std::move(zadd));
+  }
+  return commands;
 }
 
 }  // namespace cppkv

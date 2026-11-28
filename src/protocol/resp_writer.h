@@ -18,4 +18,9 @@ std::string nil_bulk();
 std::string array(const std::vector<std::string>& encoded_elements);
 std::string nil_array();
 
+// Encodes a command the way a client sends it: an array of bulk strings.
+// Used to forward commands (proxy → shard) and to propagate writes
+// (primary → replica).
+std::string command(const std::vector<std::string>& args);
+
 }  // namespace cppkv::resp

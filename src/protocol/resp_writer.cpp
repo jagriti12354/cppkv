@@ -54,4 +54,19 @@ std::string nil_array() {
   return "*-1\r\n";
 }
 
+std::string command(const std::vector<std::string>& args) {
+  std::string out;
+  out.push_back('*');
+  out.append(std::to_string(args.size()));
+  out.append("\r\n");
+  for (const auto& arg : args) {
+    out.push_back('$');
+    out.append(std::to_string(arg.size()));
+    out.append("\r\n");
+    out.append(arg);
+    out.append("\r\n");
+  }
+  return out;
+}
+
 }  // namespace cppkv::resp

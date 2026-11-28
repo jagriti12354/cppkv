@@ -112,3 +112,59 @@ TEST(KVStore, WrongArityIsError) {
   auto reply = store.execute({"SET", "onlyonearg"});
   EXPECT_EQ(reply.substr(0, 1), "-");
 }
+
+TEST(KVStore, FailedSetLeavesStoreUnchanged) {
+  KVStore store;
+  store.execute({"SET", "k", "old"});
+  EXPECT_EQ(store.execute({"SET", "k", "new", "EX", "abc"}).substr(0, 4), "-ERR");
+  EXPECT_EQ(store.execute({"SET", "k", "new", "PX", "10"}).substr(0, 4), "-ERR");
+  EXPECT_EQ(store.execute({"GET", "k"}), "$3\r\nold\r\n");
+}
+
+TEST(KVStore, FlushAll) {
+  KVStore store;
+  store.execute({"SET", "a", "1"});
+  store.execute({"ZADD", "z", "1", "m"});
+  EXPECT_EQ(store.execute({"FLUSHALL"}), "+OK\r\n");
+  EXPECT_EQ(store.key_count(), 0u);
+  EXPECT_EQ(store.execute({"GET", "a"}), "$-1\r\n");
+  EXPECT_EQ(store.execute({"ZRANGE", "z", "0", "-1"}), "*0\r\n");
+}
+
+TEST(KVStore, WriteCommandClassification) {
+  for (const char* w : {"SET", "set", "DEL", "EXPIRE", "ZADD", "FLUSHALL"}) {
+    EXPECT_TRUE(KVStore::is_write_command(w)) << w;
+  }
+  for (const char* r : {"GET", "EXISTS", "TTL", "ZRANGE", "ZSCORE", "PING"}) {
+    EXPECT_FALSE(KVStore::is_write_command(r)) << r;
+  }
+}
+
+TEST(KVStore, SnapshotRebuildsAnIdenticalReplica) {
+  KVStore primary;
+  primary.execute({"SET", "plain", "v1"});
+  primary.execute({"SET", "with ttl", "v2", "EX", "100"});
+  primary.execute({"ZADD", "board", "1.5", "alice", "0.1", "bob", "-3", "carol"});
+
+  KVStore replica;
+  replica.execute({"SET", "stale", "should be wiped"});
+  auto snapshot = primary.snapshot();
+  ASSERT_FALSE(snapshot.empty());
+  EXPECT_EQ(snapshot.front(), std::vector<std::string>{"FLUSHALL"});
+  for (const auto& cmd : snapshot) {
+    EXPECT_NE(replica.execute(cmd)[0], '-');
+  }
+
+  EXPECT_EQ(replica.execute({"GET", "stale"}), "$-1\r\n");
+  EXPECT_EQ(replica.execute({"GET", "plain"}), "$2\r\nv1\r\n");
+  EXPECT_EQ(replica.execute({"GET", "with ttl"}), "$2\r\nv2\r\n");
+  EXPECT_EQ(replica.execute({"TTL", "plain"}), ":-1\r\n");
+  int ttl = std::stoi(replica.execute({"TTL", "with ttl"}).substr(1));
+  EXPECT_GE(ttl, 99);
+  EXPECT_LE(ttl, 100);
+  EXPECT_EQ(replica.execute({"ZRANGE", "board", "0", "-1", "WITHSCORES"}),
+            primary.execute({"ZRANGE", "board", "0", "-1", "WITHSCORES"}));
+  // 0.1 must survive the round trip exactly.
+  EXPECT_EQ(replica.execute({"ZSCORE", "board", "bob"}),
+            primary.execute({"ZSCORE", "board", "bob"}));
+}

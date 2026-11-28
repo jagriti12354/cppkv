@@ -48,6 +48,17 @@ public:
     return data_.size();
   }
 
+  // True for commands that mutate the dataset (SET, DEL, EXPIRE, ZADD,
+  // FLUSHALL). A primary propagates exactly these to its replicas, and a
+  // replica rejects them from ordinary clients. Case-insensitive.
+  static bool is_write_command(const std::string& name);
+
+  // The whole dataset as a list of commands that rebuild it on an empty
+  // store: FLUSHALL first, then one SET (with EX for keys that have a TTL)
+  // per string key and one ZADD per sorted set. This is the "full sync" a
+  // primary sends a replica when it attaches.
+  std::vector<std::vector<std::string>> snapshot() const;
+
 private:
   std::string cmd_ping(const std::vector<std::string>& args);
   std::string cmd_set(const std::vector<std::string>& args);
@@ -59,6 +70,7 @@ private:
   std::string cmd_zadd(const std::vector<std::string>& args);
   std::string cmd_zrange(const std::vector<std::string>& args);
   std::string cmd_zscore(const std::vector<std::string>& args);
+  std::string cmd_flushall(const std::vector<std::string>& args);
 
   bool is_expired(const std::string& key) const;
   void expire_now(const std::string& key);

@@ -4,11 +4,9 @@
 
 #include <cerrno>
 
-#include "protocol/resp_writer.h"
-
 namespace cppkv {
 
-bool Connection::on_readable(KVStore& store) {
+bool Connection::read_available() {
   char buf[65536];
   for (;;) {
     ssize_t n = read(fd_, buf, sizeof(buf));
@@ -20,29 +18,16 @@ bool Connection::on_readable(KVStore& store) {
       return false;  // peer closed
     }
     if (errno == EAGAIN || errno == EWOULDBLOCK) {
-      break;  // drained all available data
+      return true;  // drained all available data
     }
     if (errno == EINTR) {
       continue;
     }
     return false;  // unrecoverable read error
   }
-
-  for (;;) {
-    resp::ParseResult result = parser_.next_command();
-    if (result.status == resp::ParseStatus::kNeedMoreData) {
-      break;
-    }
-    if (result.status == resp::ParseStatus::kProtocolError) {
-      write_buffer_ += resp::error("ERR Protocol error");
-      return false;
-    }
-    write_buffer_ += store.execute(result.args);
-  }
-  return true;
 }
 
-bool Connection::on_writable() {
+bool Connection::flush() {
   while (write_offset_ < write_buffer_.size()) {
     ssize_t n =
         write(fd_, write_buffer_.data() + write_offset_, write_buffer_.size() - write_offset_);
